@@ -1,147 +1,859 @@
 <!DOCTYPE html>
-<html lang="en"><script>
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cursor = document.getElementById("cursor");
-  const menu = document.getElementById("menu");
-  const links = document.getElementById("navLinks");
-  const planner = document.getElementById("planner");
-  const stage = document.getElementById("stage");
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
 
-  menu.addEventListener("click", () => {
-    const open = links.classList.toggle("open");
-    menu.setAttribute("aria-expanded", open);
-    document.body.classList.toggle("menu-open", open);
-  });
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  >
 
-  links.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
-    links.classList.remove("open");
-    menu.setAttribute("aria-expanded", "false");
-    document.body.classList.remove("menu-open");
-  }));
+  <meta
+    name="description"
+    content="Daymark is a calm, intelligent planner for tasks, calendars, habits, notes and collaborative planning."
+  >
 
-  if (!reduced && matchMedia("(pointer:fine)").matches) {
-    document.addEventListener("mousemove", e => {
-      cursor.style.opacity = "1";
-      cursor.style.left = e.clientX + "px";
-      cursor.style.top = e.clientY + "px";
-    });
+  <meta name="theme-color" content="#f4efe5">
 
-    document.querySelectorAll("a,button,.card,.integration,.task").forEach(el => {
-      el.addEventListener("mouseenter", () => cursor.classList.add("active"));
-      el.addEventListener("mouseleave", () => cursor.classList.remove("active"));
-    });
+  <meta property="og:title" content="Daymark | Plan less. Live more.">
+  <meta
+    property="og:description"
+    content="A calm, intelligent planner for your tasks, time, habits and shared plans."
+  >
+  <meta property="og:type" content="website">
 
-    stage.addEventListener("mousemove", e => {
-      const r = stage.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - .5;
-      const y = (e.clientY - r.top) / r.height - .5;
-      planner.style.transform = `rotateX(${-y * 5}deg) rotateY(${x * 7}deg) rotateZ(1deg)`;
-    });
+  <title>Daymark | Plan less. Live more.</title>
 
-    stage.addEventListener("mouseleave", () => {
-      planner.style.transform = "rotateX(0) rotateY(0) rotateZ(1.2deg)";
-    });
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    document.querySelectorAll(".magnetic").forEach(el => {
-      el.addEventListener("mousemove", e => {
-        const r = el.getBoundingClientRect();
-        el.style.transform = `translate(${(e.clientX-r.left-r.width/2)*.12}px,${(e.clientY-r.top-r.height/2)*.12}px)`;
-      });
-      el.addEventListener("mouseleave", () => el.style.transform = "");
-    });
-  }
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap"
+    rel="stylesheet"
+  >
 
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("visible");
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: .13 });
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
 
-  document.querySelectorAll(".reveal,.stagger").forEach(el => observer.observe(el));
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <div class="cursor" id="cursor" aria-hidden="true"></div>
 
-  document.querySelectorAll(".faq-q").forEach(button => {
-    button.addEventListener("click", () => {
-      const item = button.parentElement;
-      document.querySelectorAll(".faq-item").forEach(other => {
-        if (other !== item) other.classList.remove("open");
-      });
-      item.classList.toggle("open");
-    });
-  });
+  <div class="announcement">
+    <span>Daymark early access is opening soon.</span>
+    <a href="#waitlist">Join the waitlist</a>
+  </div>
 
-  const views = {
-    Week: [
-      ["Mon","7","Plan weekly priorities","Morning walk","Product review · 2 PM"],
-      ["Tue","8","Team check-in","Write launch notes",""],
-      ["Wed","9","Focus block · 90 min","Buy groceries","Read 20 pages"],
-      ["Thu","10","Calendar sync","Dinner · 7 PM",""]
-    ],
-    Day: [
-      ["8 AM","","Morning routine","Review priorities",""],
-      ["10 AM","","Focus block","Prepare presentation",""],
-      ["2 PM","","Product review","Reply to messages",""],
-      ["6 PM","","Evening walk","Dinner with Alex",""]
-    ],
-    Month: [
-      ["Week 1","","Launch planning","Team review",""],
-      ["Week 2","","Research sprint","Design system",""],
-      ["Week 3","","Build and test","Customer calls",""],
-      ["Week 4","","Release","Monthly reflection",""]
-    ]
-  };
+  <header class="site-header">
+    <nav class="navigation container" aria-label="Main navigation">
+      <a class="logo" href="#top" aria-label="Daymark home">
+        <span class="logo-mark" aria-hidden="true">
+          <span></span>
+        </span>
+        <span>Daymark</span>
+      </a>
 
-  document.querySelectorAll(".tabs button").forEach(button => {
-    button.addEventListener("click", () => {
-      document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
-      button.classList.add("active");
+      <div class="nav-links" id="navLinks">
+        <a href="#features">Features</a>
+        <a href="#integrations">Integrations</a>
+        <a href="#compare">Why Daymark</a>
+        <a href="#faq">FAQ</a>
+      </div>
 
-      document.getElementById("week").innerHTML = views[button.dataset.view].map((col,index) => `
-        <div class="day ${index === 0 ? "today" : ""}">
-          <div class="day-head"><span>${col[0]}</span>${col[1] ? `<b>${col[1]}</b>` : ""}</div>
-          ${col.slice(2).filter(Boolean).map((task,i) =>
-            `<div class="task ${["yellow","blue","green","pink"][(index+i)%4]}">${task}</div>`
-          ).join("")}
+      <div class="nav-actions">
+        <a class="button button-primary nav-cta" href="#waitlist">
+          Join the waitlist
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M5 12h14m-5-5 5 5-5 5"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </a>
+
+        <button
+          class="menu-button"
+          id="menuButton"
+          type="button"
+          aria-label="Open navigation"
+          aria-expanded="false"
+          aria-controls="navLinks"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M4 7h16M4 12h16M4 17h16"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <p class="eyebrow">The calm, intelligent planner</p>
+
+          <h1>
+            Plan less.
+            <br>
+            <em>Live more.</em>
+          </h1>
+
+          <p class="hero-description">
+            Daymark combines the clarity of a paper planner with smart
+            scheduling, tasks, habits, notes, collaboration and the tools you
+            already use.
+          </p>
+
+          <div class="hero-actions">
+            <a class="button button-primary magnetic" href="#waitlist">
+              Join early access
+
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M5 12h14m-5-5 5 5-5 5"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </a>
+
+            <a class="button button-secondary" href="#features">
+              Explore features
+            </a>
+          </div>
+
+          <div class="proof-line">
+            <div class="avatars" aria-hidden="true">
+              <span>AM</span>
+              <span>JL</span>
+              <span>SK</span>
+            </div>
+
+            <span>Free early access. No card required.</span>
+          </div>
         </div>
-      `).join("");
-    });
-  });
 
-  document.getElementById("waitlistForm").addEventListener("submit", async e => {
-    e.preventDefault();
+        <div class="planner-stage reveal" id="plannerStage">
+          <div class="sync-chip">
+            <span></span>
+            Calendar synced
+          </div>
 
-    const form = e.currentTarget;
-    const email = document.getElementById("email");
-    const success = document.getElementById("success");
-    const button = form.querySelector("button");
+          <div class="planner" id="planner">
+            <div class="planner-toolbar">
+              <div class="planner-title">
+                <div class="mini-logo" aria-hidden="true"></div>
 
-    if (!email.checkValidity()) {
-      email.reportValidity();
-      return;
-    }
+                <div>
+                  <strong id="plannerHeading">My week</strong>
+                  <small id="plannerPeriod">7–13 December</small>
+                </div>
+              </div>
 
-    button.disabled = true;
-    button.textContent = "Saving...";
+              <div class="view-tabs" aria-label="Planner preview views">
+                <button type="button" data-view="month">Month</button>
+                <button class="active" type="button" data-view="week">
+                  Week
+                </button>
+                <button type="button" data-view="day">Day</button>
+              </div>
+            </div>
 
-    try {
-      const response = await fetch("/api/waitlist", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ email: email.value })
-      });
+            <div class="planner-grid" id="plannerGrid"></div>
+          </div>
 
-      if (!response.ok) throw new Error("Signup failed");
+          <div class="sticky-note" aria-hidden="true">
+            Your week should feel clear, not crowded.
+          </div>
+        </div>
+      </div>
+    </section>
 
-      form.style.display = "none";
-      success.style.display = "block";
-    } catch (error) {
-      button.disabled = false;
-      button.textContent = "Reserve my place";
-      alert("Something went wrong. Please try again.");
-    }
-  });
-</script>
+    <section class="capability-marquee" aria-label="Daymark capabilities">
+      <div class="marquee-track">
+        <span>Daily planning</span>
+        <span>Weekly planning</span>
+        <span>Monthly planning</span>
+        <span>Time blocking</span>
+        <span>Smart scheduling</span>
+        <span>Recurring tasks</span>
+        <span>Habit tracking</span>
+        <span>Calendar sync</span>
+        <span>Shared planning</span>
+        <span>Notes and files</span>
+
+        <span>Daily planning</span>
+        <span>Weekly planning</span>
+        <span>Monthly planning</span>
+        <span>Time blocking</span>
+        <span>Smart scheduling</span>
+        <span>Recurring tasks</span>
+        <span>Habit tracking</span>
+        <span>Calendar sync</span>
+        <span>Shared planning</span>
+        <span>Notes and files</span>
+      </div>
+    </section>
+
+    <section class="section features-section" id="features">
+      <div class="container">
+        <div class="section-heading reveal">
+          <div>
+            <p class="eyebrow">Everything in one quiet place</p>
+
+            <h2>
+              Simple on the surface.
+              <br>
+              Powerful underneath.
+            </h2>
+
+            <p>
+              Start with a clean page. Add detail only when you need it.
+              Daymark keeps advanced planning tools out of your way until they
+              become useful.
+            </p>
+          </div>
+
+          <a class="button button-secondary" href="#waitlist">
+            Get early access
+          </a>
+        </div>
+
+        <div class="feature-grid stagger">
+          <article class="feature-card feature-large">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M7 2v3m10-3v3M4 9h16M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+
+            <h3>Day, week, month and timeline</h3>
+
+            <p>
+              Zoom from long-term goals into today without rebuilding your plan
+              or losing context.
+            </p>
+
+            <div class="mini-month" aria-hidden="true">
+              <span></span><span></span><span></span><span>1</span>
+              <span>2</span><span>3</span><span>4</span>
+              <span>5</span><span>6</span><span class="busy">7</span>
+              <span>8</span><span>9</span><span>10</span><span>11</span>
+              <span>12</span><span>13</span><span>14</span>
+              <span>15</span><span class="busy">16</span>
+              <span>17</span><span>18</span>
+              <span>19</span><span>20</span><span>21</span>
+              <span>22</span><span>23</span><span>24</span><span>25</span>
+            </div>
+          </article>
+
+          <article class="feature-card feature-medium">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="3"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+                <path
+                  d="M12 3v4m0 10v4M3 12h4m10 0h4m-3.6-6.4-2.8 2.8m-5.2 5.2-2.8 2.8m0-10.8 2.8 2.8m5.2 5.2 2.8 2.8"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+
+            <h3>Smart daily planning</h3>
+
+            <p>
+              Find open time, protect focus blocks and build a realistic plan
+              around your available capacity.
+            </p>
+
+            <ul class="smart-list">
+              <li><span></span>Move unfinished work to Friday</li>
+              <li><span></span>Protect a 90-minute focus block</li>
+              <li><span></span>Avoid your meeting-heavy afternoon</li>
+            </ul>
+          </article>
+
+          <article class="feature-card feature-third">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M6 3h9l3 3v15H6V3Zm3 7h6m-6 4h6"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+
+            <h3>Tasks with real context</h3>
+
+            <p>
+              Add subtasks, priorities, reminders, files, links, locations,
+              durations, dependencies and recurring rules.
+            </p>
+          </article>
+
+          <article class="feature-card feature-third">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="9"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+                <path
+                  d="m8 12.5 2.5 2.5L16 9"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+
+            <h3>Flexible habit tracking</h3>
+
+            <p>
+              Track routines by day, week or target count. Pause a habit without
+              destroying your history.
+            </p>
+
+            <div class="habit-row" aria-hidden="true">
+              <span class="complete">M</span>
+              <span class="complete">T</span>
+              <span class="complete">W</span>
+              <span>T</span>
+              <span>F</span>
+            </div>
+          </article>
+
+          <article class="feature-card feature-third">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8.5 1a3 3 0 1 0 0-6M2 21v-3a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v3m1-7h1a5 5 0 0 1 5 5v2"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+
+            <h3>Shared planning</h3>
+
+            <p>
+              Assign work, leave comments and plan projects, households or
+              events together without exposing private calendars.
+            </p>
+
+            <div class="collaborators" aria-hidden="true">
+              <span>AM</span>
+              <span>JL</span>
+              <span>RK</span>
+            </div>
+          </article>
+
+          <article class="feature-card feature-large">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M4 7h16M7 4v6m10-6v6M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+
+            <h3>Two-way calendar sync</h3>
+
+            <p>
+              Keep tasks and events aligned across work, personal and shared
+              calendars. Choose exactly what each calendar can see.
+            </p>
+
+            <ul class="smart-list calendar-list">
+              <li><span></span>Work calendar · Connected</li>
+              <li><span></span>Personal calendar · Connected</li>
+              <li><span></span>Family calendar · Read only</li>
+            </ul>
+          </article>
+
+          <article class="feature-card feature-medium">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M8 7h8M8 12h8M8 17h5M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+
+            <h3>Notes, journal and inbox</h3>
+
+            <p>
+              Capture ideas instantly, turn any line into a task and connect
+              meeting notes directly to calendar events.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section integrations-section" id="integrations">
+      <div class="container">
+        <div class="integration-heading reveal">
+          <p class="eyebrow">Your tools already know Daymark</p>
+
+          <h2>
+            Connect your work.
+            <br>
+            Keep your calm.
+          </h2>
+
+          <p>
+            Bring events, tasks and messages into one plan. Send completed work
+            back to the tools your team already uses.
+          </p>
+        </div>
+
+        <div class="integration-grid stagger">
+          <article class="integration-card">
+            <div>G</div>
+            <span>Google Calendar</span>
+          </article>
+
+          <article class="integration-card">
+            <div>O</div>
+            <span>Outlook</span>
+          </article>
+
+          <article class="integration-card">
+            <div>A</div>
+            <span>Apple Calendar</span>
+          </article>
+
+          <article class="integration-card">
+            <div>N</div>
+            <span>Notion</span>
+          </article>
+
+          <article class="integration-card">
+            <div>S</div>
+            <span>Slack</span>
+          </article>
+
+          <article class="integration-card">
+            <div>T</div>
+            <span>Microsoft Teams</span>
+          </article>
+
+          <article class="integration-card">
+            <div>L</div>
+            <span>Linear</span>
+          </article>
+
+          <article class="integration-card">
+            <div>J</div>
+            <span>Jira</span>
+          </article>
+
+          <article class="integration-card">
+            <div>T</div>
+            <span>Todoist</span>
+          </article>
+
+          <article class="integration-card">
+            <div>Z</div>
+            <span>Zoom</span>
+          </article>
+
+          <article class="integration-card">
+            <div>D</div>
+            <span>Dropbox</span>
+          </article>
+
+          <article class="integration-card">
+            <div>Z</div>
+            <span>Zapier</span>
+          </article>
+        </div>
+
+        <article class="automation-card reveal">
+          <div>
+            <p class="eyebrow">Automation without complexity</p>
+            <h3>Let routine work plan itself.</h3>
+
+            <p>
+              Create simple rules in plain language. No workflow diagram or
+              technical setup required.
+            </p>
+          </div>
+
+          <div class="automation-flow" aria-label="Example automation">
+            <div>Slack message saved</div>
+            <span>→</span>
+            <div>Create Daymark task</div>
+            <span>→</span>
+            <div>Schedule before Friday</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section comparison-section" id="compare">
+      <div class="container">
+        <div class="comparison-heading reveal">
+          <p class="eyebrow">Minimal does not mean limited</p>
+
+          <h2>
+            The paper-like planner,
+            <br>
+            made more capable.
+          </h2>
+
+          <p>
+            Daymark keeps the low-friction weekly experience while adding the
+            planning depth needed for real work and life.
+          </p>
+        </div>
+
+        <div class="comparison-table reveal">
+          <div class="comparison-row comparison-header">
+            <div>Capability</div>
+            <div>Basic planner</div>
+            <div>Daymark</div>
+          </div>
+
+          <div class="comparison-row">
+            <div>Daily, weekly and monthly views</div>
+            <div class="positive">Included</div>
+            <div class="daymark-cell positive">Included</div>
+          </div>
+
+          <div class="comparison-row">
+            <div>Tasks, notes and reminders</div>
+            <div class="positive">Included</div>
+            <div class="daymark-cell positive">Advanced</div>
+          </div>
+
+          <div class="comparison-row">
+            <div>Two-way multi-calendar sync</div>
+            <div class="limited">Limited</div>
+            <div class="daymark-cell positive">Included</div>
+          </div>
+
+          <div class="comparison-row">
+            <div>Habit and routine tracking</div>
+            <div class="limited">Basic</div>
+            <div class="daymark-cell positive">Flexible targets</div>
+          </div>
+
+          <div class="comparison-row">
+            <div>Time blocking and capacity</div>
+            <div class="negative">Not standard</div>
+            <div class="daymark-cell positive">Included</div>
+          </div>
+
+          <div class="comparison-row">
+            <div>Smart rescheduling</div>
+            <div class="negative">Not standard</div>
+            <div class="daymark-cell positive">Included</div>
+          </div>
+
+          <div class="comparison-row">
+            <div>Team and household planning</div>
+            <div class="limited">Limited</div>
+            <div class="daymark-cell positive">Roles and comments</div>
+          </div>
+
+          <div class="comparison-row">
+            <div>Workflow integrations</div>
+            <div class="limited">Few</div>
+            <div class="daymark-cell positive">12+ planned</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section workflow-section">
+      <div class="container">
+        <div class="section-heading reveal">
+          <div>
+            <p class="eyebrow">A lighter planning rhythm</p>
+
+            <h2>
+              From inbox to done,
+              <br>
+              without the busywork.
+            </h2>
+          </div>
+        </div>
+
+        <div class="workflow-grid stagger">
+          <article>
+            <span>01</span>
+            <h3>Capture</h3>
+            <p>
+              Add a task, voice note, forwarded email or quick thought before
+              it disappears.
+            </p>
+          </article>
+
+          <article>
+            <span>02</span>
+            <h3>Plan</h3>
+            <p>
+              Place it manually or let Daymark suggest time based on priority,
+              duration and capacity.
+            </p>
+          </article>
+
+          <article>
+            <span>03</span>
+            <h3>Focus</h3>
+            <p>
+              Open today and see only the events, routines and work that matter
+              now.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq-section" id="faq">
+      <div class="container faq-grid">
+        <div class="faq-heading reveal">
+          <p class="eyebrow">Questions, answered</p>
+          <h2>Before you make space.</h2>
+        </div>
+
+        <div class="accordion reveal">
+          <article class="faq-item open">
+            <button class="faq-question" type="button">
+              <span>How is Daymark different from a standard to-do app?</span>
+              <i aria-hidden="true"></i>
+            </button>
+
+            <div class="faq-answer">
+              <div>
+                <p>
+                  Daymark begins with time, not an endless list. Tasks, habits,
+                  events and notes appear in the same daily, weekly and monthly
+                  plan so you can see what realistically fits.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-item">
+            <button class="faq-question" type="button">
+              <span>Which calendar integrations will be supported?</span>
+              <i aria-hidden="true"></i>
+            </button>
+
+            <div class="faq-answer">
+              <div>
+                <p>
+                  Google Calendar, Microsoft Outlook and Apple Calendar are
+                  planned. Daymark is designed for multiple calendars with
+                  configurable visibility and two-way sync.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-item">
+            <button class="faq-question" type="button">
+              <span>Will smart scheduling be required?</span>
+              <i aria-hidden="true"></i>
+            </button>
+
+            <div class="faq-answer">
+              <div>
+                <p>
+                  No. Smart suggestions are optional and explain proposed
+                  changes before anything moves. Daymark can also be used as a
+                  completely manual paper-like planner.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-item">
+            <button class="faq-question" type="button">
+              <span>Can I use Daymark with a team or family?</span>
+              <i aria-hidden="true"></i>
+            </button>
+
+            <div class="faq-answer">
+              <div>
+                <p>
+                  Shared spaces can support assignments, comments, selected
+                  calendar sharing and role-based permissions while keeping
+                  personal plans private.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-item">
+            <button class="faq-question" type="button">
+              <span>Will Daymark work offline?</span>
+              <i aria-hidden="true"></i>
+            </button>
+
+            <div class="faq-answer">
+              <div>
+                <p>
+                  Offline access is part of the product direction so your active
+                  plan remains available even when your connection does not.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-item">
+            <button class="faq-question" type="button">
+              <span>Is joining early access free?</span>
+              <i aria-hidden="true"></i>
+            </button>
+
+            <div class="faq-answer">
+              <div>
+                <p>
+                  Yes. Joining the waitlist is free and does not require a card.
+                  Pricing will be shared before any paid plan is introduced.
+                </p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta" id="waitlist">
+      <div class="container">
+        <div class="cta-panel reveal">
+          <div class="cta-content">
+            <h2>
+              Make room for
+              <br>
+              your actual life.
+            </h2>
+
+            <p>
+              Join Daymark early access and help shape a planner that stays
+              calm as your plans grow.
+            </p>
+
+            <form class="waitlist-form" id="waitlistForm">
+              <label class="sr-only" for="email">Email address</label>
+
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+                required
+              >
+
+              <button type="submit">Reserve my place</button>
+            </form>
+
+            <p class="form-note" id="formNote">
+              No spam. No card. Unsubscribe at any time.
+            </p>
+
+            <div
+              class="form-message"
+              id="formMessage"
+              role="status"
+              aria-live="polite"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="logo" href="#top">
+            <span class="logo-mark" aria-hidden="true">
+              <span></span>
+            </span>
+            <span>Daymark</span>
+          </a>
+
+          <p>
+            A calm, intelligent planner for tasks, time, habits and the people
+            you plan with.
+          </p>
+        </div>
+
+        <div class="footer-column">
+          <h3>Product</h3>
+          <a href="#features">Features</a>
+          <a href="#integrations">Integrations</a>
+          <a href="#compare">Why Daymark</a>
+        </div>
+
+        <div class="footer-column">
+          <h3>Company</h3>
+          <a href="#waitlist">Early access</a>
+          <a href="#faq">FAQ</a>
+          <a href="mailto:hello@example.com">Contact</a>
+        </div>
+
+        <div class="footer-column">
+          <h3>Legal</h3>
+          <a href="#privacy">Privacy</a>
+          <a href="#terms">Terms</a>
+          <a href="#security">Security</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span id="currentYear"></span> Daymark.</span>
+        <span>Designed for clearer days.</span>
+      </div>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="noscript-message">
+      Daymark works best with JavaScript enabled.
+    </div>
+  </noscript>
+</body>
+</html>
