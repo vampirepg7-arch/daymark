@@ -1,5 +1,10 @@
 {
-  "name": "daymark-landing",
+  "name": "daymark-landing-page",
   "version": "1.0.0",
-  "private": true
+  "private": true,
+  "description": "Daymark planner landing page",
+  "scripts": {
+    "dev": "npx serve .",
+    "start": "npx serve ."
+  }
 }
