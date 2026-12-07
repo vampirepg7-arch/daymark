@@ -1,0 +1,146 @@
+<script>
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cursor = document.getElementById("cursor");
+  const menu = document.getElementById("menu");
+  const links = document.getElementById("navLinks");
+  const planner = document.getElementById("planner");
+  const stage = document.getElementById("stage");
+
+  menu.addEventListener("click", () => {
+    const open = links.classList.toggle("open");
+    menu.setAttribute("aria-expanded", open);
+    document.body.classList.toggle("menu-open", open);
+  });
+
+  links.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+    links.classList.remove("open");
+    menu.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("menu-open");
+  }));
+
+  if (!reduced && matchMedia("(pointer:fine)").matches) {
+    document.addEventListener("mousemove", e => {
+      cursor.style.opacity = "1";
+      cursor.style.left = e.clientX + "px";
+      cursor.style.top = e.clientY + "px";
+    });
+
+    document.querySelectorAll("a,button,.card,.integration,.task").forEach(el => {
+      el.addEventListener("mouseenter", () => cursor.classList.add("active"));
+      el.addEventListener("mouseleave", () => cursor.classList.remove("active"));
+    });
+
+    stage.addEventListener("mousemove", e => {
+      const r = stage.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5;
+      const y = (e.clientY - r.top) / r.height - .5;
+      planner.style.transform = `rotateX(${-y * 5}deg) rotateY(${x * 7}deg) rotateZ(1deg)`;
+    });
+
+    stage.addEventListener("mouseleave", () => {
+      planner.style.transform = "rotateX(0) rotateY(0) rotateZ(1.2deg)";
+    });
+
+    document.querySelectorAll(".magnetic").forEach(el => {
+      el.addEventListener("mousemove", e => {
+        const r = el.getBoundingClientRect();
+        el.style.transform = `translate(${(e.clientX-r.left-r.width/2)*.12}px,${(e.clientY-r.top-r.height/2)*.12}px)`;
+      });
+      el.addEventListener("mouseleave", () => el.style.transform = "");
+    });
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: .13 });
+
+  document.querySelectorAll(".reveal,.stagger").forEach(el => observer.observe(el));
+
+  document.querySelectorAll(".faq-q").forEach(button => {
+    button.addEventListener("click", () => {
+      const item = button.parentElement;
+      document.querySelectorAll(".faq-item").forEach(other => {
+        if (other !== item) other.classList.remove("open");
+      });
+      item.classList.toggle("open");
+    });
+  });
+
+  const views = {
+    Week: [
+      ["Mon","7","Plan weekly priorities","Morning walk","Product review · 2 PM"],
+      ["Tue","8","Team check-in","Write launch notes",""],
+      ["Wed","9","Focus block · 90 min","Buy groceries","Read 20 pages"],
+      ["Thu","10","Calendar sync","Dinner · 7 PM",""]
+    ],
+    Day: [
+      ["8 AM","","Morning routine","Review priorities",""],
+      ["10 AM","","Focus block","Prepare presentation",""],
+      ["2 PM","","Product review","Reply to messages",""],
+      ["6 PM","","Evening walk","Dinner with Alex",""]
+    ],
+    Month: [
+      ["Week 1","","Launch planning","Team review",""],
+      ["Week 2","","Research sprint","Design system",""],
+      ["Week 3","","Build and test","Customer calls",""],
+      ["Week 4","","Release","Monthly reflection",""]
+    ]
+  };
+
+  document.querySelectorAll(".tabs button").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+      button.classList.add("active");
+
+      document.getElementById("week").innerHTML = views[button.dataset.view].map((col,index) => `
+        <div class="day ${index === 0 ? "today" : ""}">
+          <div class="day-head"><span>${col[0]}</span>${col[1] ? `<b>${col[1]}</b>` : ""}</div>
+          ${col.slice(2).filter(Boolean).map((task,i) =>
+            `<div class="task ${["yellow","blue","green","pink"][(index+i)%4]}">${task}</div>`
+          ).join("")}
+        </div>
+      `).join("");
+    });
+  });
+
+  document.getElementById("waitlistForm").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const form = e.currentTarget;
+    const email = document.getElementById("email");
+    const success = document.getElementById("success");
+    const button = form.querySelector("button");
+
+    if (!email.checkValidity()) {
+      email.reportValidity();
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+
+    try {
+      const response = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ email: email.value })
+      });
+
+      if (!response.ok) throw new Error("Signup failed");
+
+      form.style.display = "none";
+      success.style.display = "block";
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Reserve my place";
+      alert("Something went wrong. Please try again.");
+    }
+  });
+</script>
